@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>THE DESCENT</title>
 <style>
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#05070a;color:#eee;font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100%;height:100%}
+*{box-sizing:border-box;touch-action:none}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#05070a;color:#eee;font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none}.vignette{position:absolute;inset:0;box-shadow:inset 0 0 180px 35px rgba(0,0,0,.78);background:radial-gradient(circle,transparent 50%,rgba(0,0,0,.22))}
 #level{position:absolute;top:28px;left:32px;text-transform:uppercase;letter-spacing:.22em;font-size:12px;opacity:.88;text-shadow:0 2px 8px #000}#level b{display:block;font-size:26px;font-weight:400;letter-spacing:.08em;margin-top:7px}
 #hint{position:absolute;bottom:30px;width:100%;text-align:center;font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.6}#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2px;border:1px solid rgba(255,255,255,.75);border-radius:50%;box-shadow:0 0 6px #000}
@@ -66,9 +66,17 @@ document.getElementById('start').onclick=()=>loadLevel(0);document.getElementByI
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')jumpQueued=true});addEventListener('keyup',e=>keys[e.code]=false);
 canvas.addEventListener('click',()=>{if(started&&matchMedia('(pointer:fine)').matches){canvas.requestPointerLock?.()}});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){player.yaw-=e.movementX*.0026;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-e.movementY*.0026))}});
 // touch joystick
-const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId)});stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),m=39;if(l>m){dx*=m/l;dy*=m/l}knob.style.transform=`translate(${dx}px,${dy}px)`;touchMove.x=dx/m;touchMove.y=dy/m});function touchEnd(){stickId=null;knob.style.transform='';touchMove.x=touchMove.y=0}stick.addEventListener('pointerup',touchEnd);stick.addEventListener('pointercancel',touchEnd);document.getElementById('jump').addEventListener('pointerdown',()=>jumpQueued=true);
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;
+stick.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickId||!started)return;e.preventDefault();let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=r.width*.32;if(l>m){dx*=m/l;dy*=m/l}knob.style.transform=`translate(${dx}px,${dy}px)`;touchMove.x=dx/m;touchMove.y=dy/m});
+function touchEnd(){stickId=null;knob.style.transform='';touchMove.x=touchMove.y=0}
+stick.addEventListener('pointerup',touchEnd);stick.addEventListener('pointercancel',touchEnd);stick.addEventListener('lostpointercapture',touchEnd);
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
 // mobile look
-let lookId=null,lastLX=0,lastLY=0;canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){lookId=e.pointerId;lastLX=e.clientX;lastLY=e.clientY}});canvas.addEventListener('pointermove',e=>{if(e.pointerId===lookId){player.yaw-=(e.clientX-lastLX)*.005;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-(e.clientY-lastLY)*.005));lastLX=e.clientX;lastLY=e.clientY}});canvas.addEventListener('pointerup',()=>lookId=null);
+let lookId=null,lastLX=0,lastLY=0;
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&started){e.preventDefault();lookId=e.pointerId;lastLX=e.clientX;lastLY=e.clientY;canvas.setPointerCapture(e.pointerId)}});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&e.pointerId===lookId&&started){e.preventDefault();let dx=e.clientX-lastLX,dy=e.clientY-lastLY;player.yaw-=dx*.0028;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*.0028));lastLX=e.clientX;lastLY=e.clientY}});
+canvas.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=null});canvas.addEventListener('pointercancel',e=>{if(e.pointerId===lookId)lookId=null});
 renderMenu();generate();requestAnimationFrame(loop);
 })();
 </script>
