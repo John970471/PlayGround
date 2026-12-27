@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>THE DESCENT</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#05070a;color:#eee;font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}.vignette{position:absolute;inset:0;box-shadow:inset 0 0 180px 35px rgba(0,0,0,.78);background:radial-gradient(circle,transparent 50%,rgba(0,0,0,.22))}
+#level{position:absolute;top:28px;left:32px;text-transform:uppercase;letter-spacing:.22em;font-size:12px;opacity:.88;text-shadow:0 2px 8px #000}#level b{display:block;font-size:26px;font-weight:400;letter-spacing:.08em;margin-top:7px}
+#hint{position:absolute;bottom:30px;width:100%;text-align:center;font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.6}#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2px;border:1px solid rgba(255,255,255,.75);border-radius:50%;box-shadow:0 0 6px #000}
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(5,8,12,.72),rgba(10,12,16,.45));backdrop-filter:blur(4px);pointer-events:auto}.card{width:min(680px,calc(100% - 36px));text-align:center}.title{font-size:clamp(48px,9vw,94px);letter-spacing:.12em;margin:0 0 8px;text-shadow:0 8px 25px #000}.subtitle{font-size:12px;letter-spacing:.42em;text-transform:uppercase;opacity:.65;margin-bottom:42px}.btn{border:1px solid rgba(255,255,255,.24);background:rgba(8,10,12,.55);color:#fff;padding:15px 24px;margin:7px;font-family:inherit;font-size:12px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:.2s}.btn:hover{background:rgba(255,255,255,.12);border-color:#fff}.btn.main{min-width:240px}.small{font-size:10px;opacity:.5;letter-spacing:.14em;margin-top:20px}#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:520px;margin:24px auto}.levelbtn{aspect-ratio:1.6;border:1px solid rgba(255,255,255,.12);background:rgba(8,10,12,.5);color:#fff;font:10px Georgia;cursor:pointer}.levelbtn.locked{opacity:.22;cursor:default}.levelbtn.current{border-color:rgba(255,255,255,.8)}
+#touch{display:none;position:absolute;inset:0;pointer-events:none}.pad{position:absolute;bottom:28px;width:126px;height:126px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.12);pointer-events:auto}#stick{left:20px}.knob{position:absolute;width:48px;height:48px;left:39px;top:39px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(255,255,255,.06)}#jump{right:28px;bottom:45px;width:76px;height:76px;border-radius:50%;border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:11px;pointer-events:auto}@media(pointer:coarse){#touch{display:block}#hint{display:none}}
+</style>
+</head><body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="vignette"></div><div id="level">DESCENT <b>01 / 20</b></div><div id="crosshair"></div><div id="hint">WASD move · Shift sprint · Space jump · Mouse look</div><div id="touch"><div id="stick" class="pad"><div id="knob" class="knob"></div></div><div id="jump">JUMP</div></div></div>
+<div id="menu"><div class="card"><h1 class="title">THE DESCENT</h1><div class="subtitle">Twenty places below the remembered world</div><button id="start" class="btn main">BEGIN DESCENT</button><div id="end"></div><div id="levels"></div><button id="fresh" class="btn">New run</button><div class="small">Progress is saved in this browser</div></div></div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:false});
+const themes=[
+['Pale Orchard','pearlescent','#cfc7af','#8d9a80','#5d6657'],['Salt Cathedral','limestone','#d8d4c8','#9da4a1','#6f7472'],['Black Reservoir','onyx','#12151b','#26313d','#050608'],['Red Silence','ochre','#6f2e25','#b2694e','#231210'],['Cloud Archive','mist','#bcc7c8','#dce1dc','#78878a'],['Blue Hollow','cobalt','#6b87a1','#a0b3bd','#263a48'],['The Paper Forest','paper','#d1c7b4','#9a8f78','#655d50'],['Green Dream','verdant','#9da977','#c1c9a0','#3f4d34'],['Rust Garden','rust','#8b4a32','#c17850','#3d2118'],['Lunar Field','lunar','#8e95a4','#d2d6dc','#454a58'],['Amber Tide','amber','#b77d3d','#dda95f','#513718'],['White Stair','snow','#e6e5dd','#b6c0c0','#777d7c'],['Violet Static','violet','#6e5d86','#9d8eae','#2d2538'],['Underwater Noon','aqua','#69a9a7','#b2d1cb','#315959'],['Forgotten Mall','fluorescent','#aaa89b','#d8d4ba','#686a60'],['Coral Expanse','coral','#b87367','#dda39a','#593b3a'],['Monochrome Grove','ink','#9a9a94','#d4d3c9','#3a3a38'],['Last Autumn','ember','#a76f43','#c79b65','#4a3324'],['Endless Night','nocturne','#0b1024','#263153','#02040b'],['The Other Shore','return','#e0dcd2','#b7a2c3','#52606a']];
+let W,H,DPR,unlocked=1,seed=91357,level=0,started=false,completed=false;
+try{let s=JSON.parse(localStorage.getItem('descent-save')||'{}');unlocked=Number(s.unlocked||1);seed=Number(s.seed||91357)}catch(e){}
+function save(){localStorage.setItem('descent-save',JSON.stringify({unlocked,seed}))}
+function rng(n){let x=(seed*16789+n*7477+level*1000003)&0xffffffff;x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296}
+const player={x:0,z:0,y:1.7,vx:0,vz:0,vy:0,yaw:0,pitch:0};
+let blocks=[],holes=[],stars=[],clouds=[],time=0,last=performance.now(),keys={},touchMove={x:0,y:0},jumpQueued=false;
+function resize(){DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px'}addEventListener('resize',resize);resize();
+function hash(n){return (Math.sin(n*127.1+seed*.013+level*57)*43758.5453)%1}
+function terrain(x,z){let h=Math.sin(x*.018+seed*.001)*1.1+Math.cos(z*.015+level)*1.3+Math.sin((x+z)*.008)*2.2;h+=Math.sin(Math.sqrt(x*x+z*z)*.025)*.6; return h}
+function generate(){blocks=[];holes=[];stars=[];clouds=[];rng(1);player.x=0;player.z=0;player.y=terrain(0,0)+1.7;player.vx=player.vz=player.vy=0;player.yaw=rng(9)*6.28;
+ for(let i=0;i<35;i++){let a=rng(i*3)*6.28,r=45+rng(i*3+1)*220,x=Math.cos(a)*r,z=Math.sin(a)*r;blocks.push({x,z,r:4+rng(i*7)*12,h:3+rng(i*8)*11,type:i%5,rot:rng(i+3)*6.28})}
+ for(let i=0;i<5;i++){let a=rng(i*19+300)*6.28,r=25+rng(i*21+400)*115;holes.push({x:Math.cos(a)*r,z:Math.sin(a)*r,r:2.2+rng(i*5)*1.8,phase:rng(i*8)*6.28})}
+ for(let i=0;i<160;i++){stars.push({x:rng(i*4)*2-1,y:rng(i*4+1)*1.1,z:rng(i*4+2)*2-1,s:.3+rng(i*4+3)*1.3})}
+ for(let i=0;i<18;i++)clouds.push({x:rng(i*3)*800-400,z:rng(i*3+1)*800-400,y:18+rng(i*3+2)*30,r:12+rng(i+44)*18})
+}
+function collides(){let ground=terrain(player.x,player.z);for(const b of blocks){let dx=player.x-b.x,dz=player.z-b.z;if(dx*dx+dz*dz<(b.r*.72)*(b.r*.72)&&player.y-b.h<ground+1.5&&player.y>ground-.5)return true}return false}
+function update(dt){if(!started)return;dt=Math.min(dt,.05);let ax=touchMove.x,az=touchMove.y;if(keys.KeyW)az-=1;if(keys.KeyS)az+=1;if(keys.KeyA)ax-=1;if(keys.KeyD)ax+=1;let len=Math.hypot(ax,az)||1;ax/=len;az/=len;let speed=(keys.ShiftLeft||keys.ShiftRight)?8.2:4.8,dx=ax*Math.cos(player.yaw)+az*Math.cos(player.yaw+Math.PI/2),dz=ax*Math.sin(player.yaw)+az*Math.sin(player.yaw+Math.PI/2);player.vx+=(-player.vx+dx*speed)*dt*10;player.vz+=(-player.vz+dz*speed)*dt*10;
+ let ox=player.x,oz=player.z;player.x+=player.vx*dt;if(collides())player.x=ox;player.z+=player.vz*dt;if(collides())player.z=oz;let g=terrain(player.x,player.z)+1.7;if(player.y<=g&&player.vy<=0){player.y=g;player.vy=0;if(jumpQueued)player.vy=6.1}else player.vy-=15*dt;player.y+=player.vy*dt;if(player.y<g)player.y=g;if(jumpQueued)jumpQueued=false;
+ for(const h of holes){let d=Math.hypot(player.x-h.x,player.z-h.z);if(d<h.r){nextLevel(level+1);break}}
+ time+=dt;
+}
+function project(x,y,z){let cy=Math.cos(player.yaw),sy=Math.sin(player.yaw),dx=x-player.x,dz=z-player.z,rx=dx*cy-dz*sy,rz=dx*sy+dz*cy;if(rz<.1)return null;let py=y-player.y,cp=Math.cos(player.pitch),sp=Math.sin(player.pitch),yy=py*cp-rz*sp,zz=py*sp+rz*cp;let f=W*.72;return {x:W/2+rx*f/Math.max(.1,zz),y:H/2-yy*f/Math.max(.1,zz),d:zz}}
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);let t=themes[level],horizon=H*.5+Math.sin(player.pitch)*H*.35,sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,t[3]);sky.addColorStop(.55,t[2]);sky.addColorStop(1,t[4]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // atmospheric sun/moon
+ ctx.globalAlpha=.22;ctx.fillStyle='#f1f0df';ctx.beginPath();ctx.arc(W*.72,H*.22,Math.min(W,H)*.035,0,7);ctx.fill();ctx.globalAlpha=1;
+ // stars or distant motes
+ for(const s of stars){let x=(s.x*W+time*1.2)%W,y=s.y*H*.45+30;ctx.globalAlpha=.18+s.s*.12;ctx.fillStyle=t[2];ctx.fillRect(x,y,1+s.s*.7,1+s.s*.7)}ctx.globalAlpha=1;
+ let ground=ctx.createLinearGradient(0,horizon,0,H);ground.addColorStop(0,t[2]);ground.addColorStop(1,t[4]);ctx.fillStyle=ground;ctx.fillRect(0,horizon,W,H-horizon);
+ // depth-grid ground
+ ctx.strokeStyle='rgba(20,25,25,.13)';ctx.lineWidth=1;for(let i=-12;i<=12;i++){let p1=project(i*12,terrain(i*12,player.z+90),player.z+90),p2=project(i*12,terrain(i*12,player.z-90),player.z-90);if(p1&&p2){ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke()}}for(let d=10;d<180;d+=10){let p=project(player.x-180,terrain(player.x-180,player.z+d),player.z+d),q=project(player.x+180,terrain(player.x+180,player.z+d),player.z+d);if(p&&q){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
+ let objs=[];for(const b of blocks)objs.push({kind:'block',d:Math.hypot(player.x-b.x,player.z-b.z),b});for(const h of holes)objs.push({kind:'hole',d:Math.hypot(player.x-h.x,player.z-h.z),h});objs.sort((a,b)=>b.d-a.d);
+ for(const o of objs){if(o.kind==='hole'){let h=o.h,p=project(h.x,terrain(h.x,h.z)+.12,h.z);if(!p)continue;let cy=Math.cos(player.yaw),sy=Math.sin(player.yaw),dx=h.x-player.x,dz=h.z-player.z,rx=dx*cy-dz*sy,rz=dx*sy+dz*cy,sz=Math.max(4,Math.min(W*.38,h.r*W*.72/Math.max(.1,rz)));if(rz>0){ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.38);let g=ctx.createRadialGradient(0,0,sz*.08,0,0,sz);g.addColorStop(0,'#000');g.addColorStop(.55,'#030305');g.addColorStop(.58,t[3]);g.addColorStop(.82,'#08090b');g.addColorStop(1,'rgba(0,0,0,.15)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,sz,0,7);ctx.fill();ctx.strokeStyle='rgba(210,220,215,.15)';ctx.lineWidth=1;for(let k=0;k<7;k++){ctx.beginPath();ctx.ellipse(0,0,sz*(.55+k*.07),sz*(.28+k*.035),time*.05+k,.1,6.1);ctx.stroke()}ctx.restore()}}else{let b=o.b,base=terrain(b.x,b.z),top=base+b.h,p1=project(b.x-b.r,base,b.z-b.r),p2=project(b.x+b.r,top,b.z+b.r);if(p1&&p2){let w=Math.abs(p2.x-p1.x),hh=Math.abs(p2.y-p1.y);let px=(p1.x+p2.x)/2,py=(p1.y+p2.y)/2;ctx.fillStyle=b.type%2?t[3]:t[4];ctx.globalAlpha=.86;ctx.fillRect(px-w/2,py-hh,w,hh);ctx.globalAlpha=.18;ctx.strokeStyle='#fff';ctx.strokeRect(px-w/2,py-hh,w,hh);ctx.globalAlpha=1}}}
+ // fog veil
+ let fog=ctx.createLinearGradient(0,0,W,H);fog.addColorStop(0,'rgba(255,255,255,.02)');fog.addColorStop(.7,'rgba(255,255,255,0)');fog.addColorStop(1,'rgba(0,0,0,.18)');ctx.fillStyle=fog;ctx.fillRect(0,0,W,H);
+}
+function loop(now){let dt=(now-last)/1000;last=now;update(dt);draw();requestAnimationFrame(loop)}
+function renderMenu(){document.getElementById('level').innerHTML='DESCENT <b>'+String(level+1).padStart(2,'0')+' / 20</b>';let box=document.getElementById('levels');box.innerHTML='';for(let i=0;i<20;i++){let b=document.createElement('button');b.className='levelbtn'+(i>=unlocked?' locked':'')+(i===level?' current':'');b.textContent=String(i+1).padStart(2,'0');b.title=themes[i][0];if(i<unlocked)b.onclick=()=>loadLevel(i);box.appendChild(b)}
+}
+function loadLevel(i){level=Math.max(0,Math.min(19,i));if(level>=unlocked){unlocked=level+1;save()}generate();document.getElementById('menu').style.display='none';started=true;completed=false;renderMenu()}
+function nextLevel(i){if(i>=20){completed=true;started=false;save();let m=document.getElementById('menu');m.style.display='flex';document.querySelector('.title').textContent='THE RETURN';document.querySelector('.subtitle').textContent='All twenty places have been crossed';document.getElementById('start').style.display='none';document.getElementById('end').innerHTML='<div style="margin:12px">You have reached the other shore.</div>';return}loadLevel(i)}
+function fresh(){seed=Math.floor(Math.random()*100000000);unlocked=1;save();level=0;document.querySelector('.title').textContent='THE DESCENT';document.querySelector('.subtitle').textContent='Twenty places below the remembered world';document.getElementById('start').style.display='inline-block';document.getElementById('end').innerHTML='';loadLevel(0)}
+document.getElementById('start').onclick=()=>loadLevel(0);document.getElementById('fresh').onclick=fresh;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')jumpQueued=true});addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('click',()=>{if(started&&matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-e.movementY*.0022))}});
+// touch joystick
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId)});stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),m=39;if(l>m){dx*=m/l;dy*=m/l}knob.style.transform=`translate(${dx}px,${dy}px)`;touchMove.x=dx/m;touchMove.y=dy/m});function touchEnd(){stickId=null;knob.style.transform='';touchMove.x=touchMove.y=0}stick.addEventListener('pointerup',touchEnd);stick.addEventListener('pointercancel',touchEnd);document.getElementById('jump').addEventListener('pointerdown',()=>jumpQueued=true);
+// mobile look
+let lookId=null,lastLX=0,lastLY=0;canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){lookId=e.pointerId;lastLX=e.clientX;lastLY=e.clientY}});canvas.addEventListener('pointermove',e=>{if(e.pointerId===lookId){player.yaw-=(e.clientX-lastLX)*.005;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-(e.clientY-lastLY)*.005));lastLX=e.clientX;lastLY=e.clientY}});canvas.addEventListener('pointerup',()=>lookId=null);
+renderMenu();generate();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
