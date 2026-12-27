@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090e14">
+  <meta name="description" content="Offlinefähiges Inventarterminal für Science-Fiction-Rollenspiele">
+  <title>ARGO // Feldinventar</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="ARGO Terminal Startseite"><span class="brand-mark">A<span>✳</span></span><span><b>ARGO</b><small>FIELD SYSTEMS <i>®</i></small></span></a>
+      <div class="top-center"><span class="live-dot"></span> OUTPOST K-17 <span class="divider">/</span> INVENTAR-TERMINAL <span class="top-coord">47°12' N&nbsp; 09°31' E</span></div>
+      <div class="top-status"><span class="status-pill"><span class="live-dot"></span> LOKAL GESPEICHERT</span><button class="icon-button" id="helpBtn" aria-label="Hilfe anzeigen" title="Kurzhilfe">?</button></div>
+    </header>
+
+    <main>
+      <section class="hero-row">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> PERSONNEL CARGO MANAGEMENT <span class="eyebrow-code">SYS.04.12</span></div><h1>Feldinventar<span class="title-period">.</span></h1><p class="hero-copy">Ausrüstung verwalten. Überleben sichern. <span>Jeder Slot zählt.</span></p></div>
+        <div class="hero-meta"><div class="meta-label">MISSION STATUS</div><div class="mission-state"><span class="live-dot"></span> EINSATZBEREIT</div><div class="meta-note">DATENBANK <b id="dbCount">—</b> EINTRÄGE</div></div>
+      </section>
+
+      <section class="player-strip">
+        <div class="strip-label"><span class="small-icon">◈</span> CREW-MITGLIEDER <span class="count-badge" id="playerCount">01</span></div>
+        <div class="player-tabs" id="playerTabs"></div>
+        <button class="add-player" id="addPlayer"><span>＋</span> CREW HINZUFÜGEN</button>
+      </section>
+
+      <div class="workspace">
+        <section class="inventory-panel panel">
+          <div class="panel-heading">
+            <div><div class="section-kicker">01 <span>///</span> LOADOUT</div><h2>Inventar <span id="activePlayerName">—</span></h2></div>
+            <button class="text-action" id="clearBtn" title="Inventar dieses Crew-Mitglieds leeren">ALLE ENTFERNEN <span>↗</span></button>
+          </div>
+          <div class="capacity-row"><div class="capacity-label"><span>SLOT-KAPAZITÄT</span><b><span id="usedSlots">0</span><i>/</i><span id="capacity">24</span></b></div><input id="capacitySlider" type="range" min="8" max="48" step="1" value="24" aria-label="Slot-Anzahl einstellen"><div class="range-ends"><span>08</span><span>48 SLOTS</span></div></div>
+          <div class="inventory-toolbar"><span><span class="tiny-square"></span> CARGO GRID <span class="toolbar-muted">· KLICK ZUM AUSWÄHLEN</span></span><span id="gridHint">LEERER SLOT</span></div>
+          <div class="inventory-grid" id="inventoryGrid"></div>
+          <div class="inventory-footer"><span><span class="keycap">⌘</span> AUSWÄHLEN <span class="footer-dot">·</span> IM DETAILFENSTER ZURÜCKLEGEN</span><span id="weightDisplay">GESAMTGEWICHT —</span></div>
+        </section>
+
+        <aside class="detail-panel panel" id="detailPanel">
+          <div class="panel-heading detail-heading"><div><div class="section-kicker">02 <span>///</span> ITEM-STATUS</div><h2>Gegenstand</h2></div><span class="detail-index" id="detailIndex">— / —</span></div>
+          <div id="itemDetail" class="item-detail empty-detail"><div class="detail-placeholder"><span class="placeholder-cross">＋</span><b>KEIN ITEM AUSGEWÄHLT</b><small>Wähle einen Gegenstand im Cargo Grid aus, um Details und Aktionen anzuzeigen.</small></div></div>
+        </aside>
+      </div>
+
+      <section class="catalog-section panel">
+        <div class="catalog-heading">
+          <div><div class="section-kicker">03 <span>///</span> QUARTERMASTER</div><h2>Depot <span class="catalog-sub">Gegenstand hinzufügen</span></h2></div>
+          <div class="catalog-controls"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Gegenstände suchen…" autocomplete="off"><kbd>⌕</kbd></label><button class="new-item-btn" id="newItemBtn"><span>＋</span> NEUER EINTRAG</button></div>
+        </div>
+        <div class="category-bar" id="categoryBar"></div>
+        <div class="catalog-summary"><span id="resultCount">ALLE EINTRÄGE</span><span>KLICK AUF EIN ITEM, UM ES HINZUZUFÜGEN <span class="summary-arrow">↗</span></span></div>
+        <div class="catalog-grid" id="catalogGrid"></div>
+        <div class="no-results hidden" id="noResults"><span>⌕</span><b>KEINE TREFFER GEFUNDEN</b><small>Suchbegriff oder Kategorie anpassen.</small></div>
+      </section>
+      <footer class="app-footer"><span>ARGO FIELD SYSTEMS <span class="footer-dot">·</span> TERMINAL BUILD 4.12.08</span><span>ALLE DATEN BLEIBEN AUF DIESEM GERÄT <span class="storage-lock">▣</span></span></footer>
+    </main>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <dialog id="itemDialog" class="modal"><form id="itemForm" method="dialog"><div class="modal-top"><div><div class="section-kicker">DEPOT <span>///</span> DATENBANK</div><h2>Neuen Gegenstand anlegen</h2></div><button type="button" class="modal-close" data-close aria-label="Schließen">×</button></div><p class="modal-copy">Eigene Ausrüstung wird lokal gespeichert und ist sofort im Depot verfügbar.</p><div class="form-grid"><label class="form-field full">NAME<input required name="name" maxlength="42" placeholder="z. B. Impulszellen-Pack"></label><label class="form-field">KATEGORIE<select name="category" required id="newCategory"></select></label><label class="form-field">ICON / EMOJI<input name="icon" maxlength="4" value="📦" aria-label="Icon Emoji"></label><label class="form-field full">KURZBESCHREIBUNG<textarea name="description" maxlength="120" rows="2" placeholder="Wofür wird dieser Gegenstand verwendet?"></textarea></label><label class="form-field">GEWICHT (KG)<input name="weight" type="number" min="0" step="0.1" placeholder="Optional"></label><label class="form-field">MAX. STACK<input name="stack" type="number" min="1" max="99" value="1" required></label></div><div class="modal-actions"><button type="button" class="cancel-btn" data-close>ABBRECHEN</button><button type="submit" class="confirm-btn">EINTRAG SPEICHERN <span>↗</span></button></div></form></dialog>
+
+  <dialog id="playerDialog" class="modal compact-modal"><form id="playerForm" method="dialog"><div class="modal-top"><div><div class="section-kicker">CREW <span>///</span> PERSONNEL</div><h2>Mitglied hinzufügen</h2></div><button type="button" class="modal-close" data-close aria-label="Schließen">×</button></div><p class="modal-copy">Jedes Crew-Mitglied erhält ein separates Inventar.</p><label class="form-field">RUFRUFNAME<input required name="player" maxlength="22" placeholder="z. B. NOVA-03"></label><div class="modal-actions"><button type="button" class="cancel-btn" data-close>ABBRECHEN</button><button type="submit" class="confirm-btn">CREW ANLEGEN <span>↗</span></button></div></form></dialog>
+  <dialog id="confirmDialog" class="modal compact-modal"><div class="modal-top"><div><div class="section-kicker">SICHERHEIT <span>///</span> BESTÄTIGUNG</div><h2 id="confirmTitle">Bestätigen</h2></div><button type="button" class="modal-close" data-close aria-label="Schließen">×</button></div><p class="modal-copy" id="confirmCopy"></p><div class="modal-actions"><button type="button" class="cancel-btn" data-close>ABBRECHEN</button><button type="button" class="confirm-btn danger-btn" id="confirmAction">BESTÄTIGEN</button></div></dialog>
+  <dialog id="helpDialog" class="modal compact-modal"><div class="modal-top"><div><div class="section-kicker">ARGO <span>///</span> QUICK GUIDE</div><h2>Bedienung</h2></div><button type="button" class="modal-close" data-close aria-label="Schließen">×</button></div><div class="help-content"><p><b>DEPOT:</b> Klicke einen Eintrag an, um ihn dem aktiven Crew-Inventar hinzuzufügen. Bereits vorhandene Items werden bis zur Stack-Grenze aufgefüllt.</p><p><b>CARGO GRID:</b> Wähle einen belegten Slot, um Details zu sehen. Über „Zurücklegen“ kommt ein Exemplar ins Depot zurück. Das × am Slot entfernt den ganzen Stack.</p><p><b>CREW:</b> Jeder Charakter hat sein eigenes Raster und eine eigene Slot-Kapazität. Über den Slider wird die Kapazität angepasst.</p><p><b>OFFLINE:</b> Daten werden lokal in diesem Browser gespeichert. Eigene Gegenstände und Crew-Mitglieder bleiben nach einem Neustart erhalten.</p></div></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
